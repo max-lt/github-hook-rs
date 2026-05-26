@@ -101,7 +101,7 @@ async fn github_hook(
     let reference = json.get("ref").unwrap().as_str().unwrap();
     log::trace!("Ref: {:?}", reference);
 
-    let branch = reference.split('/').last().unwrap();
+    let branch = reference.split('/').next_back().unwrap();
     log::debug!("Branch: {:?}", branch);
 
     if let Some(ref expected_branch) = config.branch {
@@ -122,33 +122,49 @@ async fn main() -> std::io::Result<()> {
         return Ok(());
     }
 
-    if !std::env::var("RUST_LOG").is_ok() {
+    if std::env::var("RUST_LOG").is_err() {
         std::env::set_var("RUST_LOG", "github_hook_rs=debug");
     }
-
-    let port = std::env::var("PORT").unwrap_or_else(|_| "8080".to_string());
-    let port = port.parse::<u16>().expect("PORT must be a number");
 
     env_logger::init();
 
     let config_path = std::env::var("CONFIG").expect("Environment variable CONFIG is required");
     let config = std::fs::File::open(&config_path)
-        .expect(format!("Could not open config file: {}", &config_path).as_str());
-    let config: Config = serde_yaml::from_reader(config)
-        .expect(format!("Could not parse config file: {}", &config_path).as_str());
+        .unwrap_or_else(|e| panic!("Could not open config file {config_path}: {e}"));
+    let config: Config = serde_yml::from_reader(config)
+        .unwrap_or_else(|e| panic!("Could not parse config file {config_path}: {e}"));
 
     log::debug!("Config: {:#?}", config);
 
-    log::info!("Starting server on port {}", port);
-
-    HttpServer::new(move || {
+    let server = HttpServer::new(move || {
         actix_web::App::new()
             .app_data(Data::new(config.clone()))
             .service(get_version)
             .service(github_hook)
             .default_service(actix_web::web::to(not_found))
-    })
-    .bind(("0.0.0.0", port))?
-    .run()
-    .await
+    });
+
+    // SOCKET_PATH takes precedence over PORT. Cloudflared (and any local reverse
+    // proxy) can point at the Unix socket without exposing a TCP port.
+    if let Ok(sock_path) = std::env::var("SOCKET_PATH") {
+        use std::os::unix::fs::PermissionsExt;
+
+        // Clean up a stale socket from a previous run (typical bind_uds prereq).
+        let _ = std::fs::remove_file(&sock_path);
+
+        log::info!("Starting server on Unix socket {sock_path}");
+        let server = server.bind_uds(&sock_path)?;
+
+        // 0660 + group sharing lets the proxy (e.g. cloudflared) connect while
+        // keeping world access out.
+        std::fs::set_permissions(&sock_path, std::fs::Permissions::from_mode(0o660))?;
+
+        server.run().await
+    } else {
+        let port = std::env::var("PORT").unwrap_or_else(|_| "8080".to_string());
+        let port = port.parse::<u16>().expect("PORT must be a number");
+
+        log::info!("Starting server on port {port}");
+        server.bind(("0.0.0.0", port))?.run().await
+    }
 }

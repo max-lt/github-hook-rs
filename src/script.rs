@@ -1,14 +1,10 @@
-use std::io::Read;
+use rand::RngCore;
 use std::io::BufRead;
+use std::io::Read;
 use std::thread::spawn;
 use std::thread::JoinHandle;
-use rand::RngCore;
 
-fn stream<R: Read + Send + 'static>(
-    id: String,
-    name: &'static str,
-    reader: R,
-) -> JoinHandle<()> {
+fn stream<R: Read + Send + 'static>(id: String, name: &'static str, reader: R) -> JoinHandle<()> {
     spawn(move || {
         let lines = std::io::BufReader::new(reader).lines();
 
@@ -22,7 +18,7 @@ pub fn run_script(script: String) -> JoinHandle<()> {
     spawn(move || {
         let job_id = {
             let mut data = [0u8; 4];
-            rand::thread_rng().fill_bytes(&mut data);
+            rand::rng().fill_bytes(&mut data);
             hex::encode(data)
         };
 
@@ -50,6 +46,9 @@ pub fn run_script(script: String) -> JoinHandle<()> {
         out_h.join().unwrap();
         err_h.join().unwrap();
 
-        log::info!("Job {job_id} finished");
+        // Reap the child so it doesn't linger as a zombie.
+        let status = child.wait().expect("Failed to wait on child");
+
+        log::info!("Job {job_id} finished ({status})");
     })
 }

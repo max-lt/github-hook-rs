@@ -5,7 +5,7 @@
 ### Download executable
 
 ```bash
-curl -L https://github.com/max-lt/github-hook-rs/releases/download/v0.1.4/github-hook \
+curl -L https://github.com/max-lt/github-hook-rs/releases/download/v0.1.5/github-hook \
   -o github-hook
 ```
 
@@ -83,6 +83,46 @@ WantedBy=multi-user.target
 #### Start the service
 ```
 systemctl start github-hook
+```
+
+### Listening on a Unix socket (for cloudflared / nginx)
+
+Set `SOCKET_PATH` instead of `PORT` to avoid exposing a TCP port. The server then
+binds a Unix domain socket and chmods it `0660`, so a reverse proxy in the same
+group can connect while everything else stays out. `SOCKET_PATH` takes
+precedence over `PORT` — use one or the other, not both.
+
+Systemd unit:
+
+```ini
+[Service]
+ExecStart=/usr/local/bin/github-hook
+RuntimeDirectory=github-hook
+Environment=SOCKET_PATH=/run/github-hook/hook.sock CONFIG=/path/to/github-hook-config.yml
+User=github-hook
+Group=cloudflared
+UMask=0007
+```
+
+`RuntimeDirectory=github-hook` makes systemd create `/run/github-hook/` at start
+(owned by `User=`) and remove it on stop. Put the service in the same group as
+the reverse proxy that will read the socket (`cloudflared`, `nginx`, …).
+
+Cloudflared (`/etc/cloudflared/config.yml`):
+
+```yaml
+ingress:
+  - hostname: hooks.example.com
+    service: unix:/run/github-hook/hook.sock
+  - service: http_status:404
+```
+
+Nginx:
+
+```nginx
+location /github-hook/ {
+  proxy_pass http://unix:/run/github-hook/hook.sock:;
+}
 ```
 
 ### Configure your github project: 
