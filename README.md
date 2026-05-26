@@ -4,10 +4,19 @@
 
 ### Download executable
 
+Pick the asset matching the host architecture:
+
 ```bash
-curl -L https://github.com/max-lt/github-hook-rs/releases/download/v0.1.5/github-hook \
+# arm64 (Apple Silicon Linux, Raspberry Pi, Scaleway/AWS Graviton, …)
+curl -L https://github.com/max-lt/github-hook-rs/releases/download/v0.1.6/github-hook-linux-arm64 \
+  -o github-hook
+
+# amd64 (most x86_64 cloud servers)
+curl -L https://github.com/max-lt/github-hook-rs/releases/download/v0.1.6/github-hook-linux-amd64 \
   -o github-hook
 ```
+
+> The unsuffixed `github-hook` asset (kept for backward compatibility) is the amd64 build.
 
 ### Make it executable
 
