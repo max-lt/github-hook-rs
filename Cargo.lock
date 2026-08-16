@@ -662,7 +662,7 @@ dependencies = [
 
 [[package]]
 name = "github-hook-rs"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "actix-web",
  "env_logger",

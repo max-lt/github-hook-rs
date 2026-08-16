@@ -8,11 +8,11 @@ Pick the asset matching the host architecture:
 
 ```bash
 # arm64 (Apple Silicon Linux, Raspberry Pi, Scaleway/AWS Graviton, …)
-curl -L https://github.com/max-lt/github-hook-rs/releases/download/v0.1.6/github-hook-linux-arm64 \
+curl -L https://github.com/max-lt/github-hook-rs/releases/download/v0.1.7/github-hook-linux-arm64 \
   -o github-hook
 
 # amd64 (most x86_64 cloud servers)
-curl -L https://github.com/max-lt/github-hook-rs/releases/download/v0.1.6/github-hook-linux-amd64 \
+curl -L https://github.com/max-lt/github-hook-rs/releases/download/v0.1.7/github-hook-linux-amd64 \
   -o github-hook
 ```
 

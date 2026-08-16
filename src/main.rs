@@ -11,9 +11,27 @@ use sha2::digest::Mac;
 
 type HmacSha256 = hmac::Hmac<sha2::Sha256>;
 
+/// String holder that never prints its value: the whole `Config` is logged
+/// at debug level on startup, and webhook secrets must not end up in logs.
+#[derive(serde::Deserialize, Clone)]
+#[serde(transparent)]
+pub struct Secret(String);
+
+impl Secret {
+    pub fn as_bytes(&self) -> &[u8] {
+        self.0.as_bytes()
+    }
+}
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("***")
+    }
+}
+
 #[derive(Debug, serde::Deserialize, Clone)]
 pub struct Project {
-    pub secret: String,
+    pub secret: Secret,
     pub script: String,
     pub branch: Option<String>,
 }
