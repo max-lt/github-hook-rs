@@ -58,6 +58,12 @@ repositories:
     secret: project1secret
     script: /some/path/script.sh
     branch: master # optional
+  project4:
+    secret: project4secret
+    script: /some/path/script.sh
+    # Values of X-GitHub-Event that run the script. Default: [push].
+    # A project deployed by hand lists workflow_dispatch alone.
+    events: [workflow_dispatch] # optional
 ```
 
 

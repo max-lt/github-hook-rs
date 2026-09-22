@@ -7,6 +7,7 @@ use actix_web::HttpRequest;
 use actix_web::HttpResponse;
 use actix_web::HttpServer;
 use actix_web::Responder;
+use sha2::digest::KeyInit;
 use sha2::digest::Mac;
 
 type HmacSha256 = hmac::Hmac<sha2::Sha256>;
@@ -29,11 +30,18 @@ impl std::fmt::Debug for Secret {
     }
 }
 
+fn default_events() -> Vec<String> {
+    vec!["push".to_string()]
+}
+
 #[derive(Debug, serde::Deserialize, Clone)]
 pub struct Project {
     pub secret: Secret,
     pub script: String,
     pub branch: Option<String>,
+    /// Values of `X-GitHub-Event` that run the script.
+    #[serde(default = "default_events")]
+    pub events: Vec<String>,
 }
 
 #[derive(Debug, serde::Deserialize, Clone)]
@@ -102,8 +110,9 @@ async fn github_hook(
         }
     };
 
-    // Only handle push events
-    if gh_event != "push" {
+    // A webhook sends every event to this URL; without the filter an issue
+    // comment deploys.
+    if !config.events.iter().any(|e| e == gh_event) {
         return HttpResponse::Ok().body("ok");
     }
 

@@ -1,4 +1,3 @@
-use rand::RngCore;
 use std::io::BufRead;
 use std::io::Read;
 use std::thread::spawn;
@@ -16,11 +15,7 @@ fn stream<R: Read + Send + 'static>(id: String, name: &'static str, reader: R) -
 
 pub fn run_script(script: String) -> JoinHandle<()> {
     spawn(move || {
-        let job_id = {
-            let mut data = [0u8; 4];
-            rand::rng().fill_bytes(&mut data);
-            hex::encode(data)
-        };
+        let job_id = hex::encode(rand::random::<[u8; 4]>());
 
         log::info!("Job {job_id} running script {script}");
 
